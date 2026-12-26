@@ -35,6 +35,7 @@ package-dir = "src"
 is-purelib = false
 source-includes = [
   "winflexbison.json",
+  "winflexbison-*.tar.gz",
   "README.md",
   "LICENSE",
   "pdm_build.py",

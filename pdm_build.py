@@ -22,9 +22,9 @@ def _run(command: "list[str]", *, env: "dict[str, str]") -> None:
     subprocess.run(command, check=True, env=env)
 
 
-def _ensure_tarball(build_dir: Path) -> Path:
+def _ensure_tarball() -> Path:
     version = json.loads(UPSTREAM_JSON.read_text(encoding="utf-8"))["version"]
-    tarball_path = build_dir / f"winflexbison-{version}.tar.gz"
+    tarball_path = ROOT_DIR / f"winflexbison-{version}.tar.gz"
     if tarball_path.exists():
         return tarball_path
 
@@ -50,10 +50,14 @@ def _extract_source(tarball_path: Path, source_parent: Path) -> Path:
 
 
 def pdm_build_hook_enabled(context: Context) -> bool:
-    return context.target != "sdist"
+    return True
 
 
 def pdm_build_initialize(context: Context) -> None:
+    tarball_path = _ensure_tarball()
+    if context.target == "sdist":
+        return
+
     context.ensure_build_dir()
     build_dir = Path(context.build_dir)
     cmake_dir = build_dir / "cmake-build"
@@ -71,7 +75,6 @@ def pdm_build_initialize(context: Context) -> None:
     if package_dest.exists():
         shutil.rmtree(package_dest)
 
-    tarball_path = _ensure_tarball(build_dir)
     source_dir = _extract_source(tarball_path, build_dir / "source")
 
     env = os.environ.copy()
