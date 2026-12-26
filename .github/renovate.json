@@ -16,21 +16,26 @@
   "poetry": {
     "enabled": false
   },
+  "customManagers": [
+    {
+      "customType": "jsonata",
+      "managerFilePatterns": ["**/winflexbison.json"],
+      "fileFormat": "json",
+      "matchStrings": ["[{'currentValue': version}]"],
+      "extractVersionTemplate": "^v(?<version>.+)$",
+      "depNameTemplate": "lexxmark/winflexbison",
+      "packageNameTemplate": "lexxmark/winflexbison",
+      "datasourceTemplate": "github-releases"
+    }
+  ],
   "packageRules": [
     {
-      "matchManagers": [
-        "git-submodules"
-      ],
-      "matchDepNames": [
-        "upstream"
-      ],
-      "branchTopic": "upstream-{{{newMajor}}}{{#if separateMinorPatch}}{{#if isPatch}}.{{{newMinor}}}{{/if}}{{/if}}.x",
+      "matchPackageNames": ["lexxmark/winflexbison"],
+      "branchTopic": "winflexbison-upstream-{{{newMajor}}}{{#if separateMinorPatch}}{{#if isPatch}}.{{{newMinor}}}{{/if}}{{/if}}.x",
       "separateMajorMinor": true,
       "separateMinorPatch": true,
       "separateMultipleMajor": true,
-      "schedule": [
-        "at any time"
-      ]
+      "schedule": ["at any time"]
     }
   ]
 }
