@@ -55,6 +55,9 @@ def pdm_build_initialize(context: Context) -> None:
         "--config",
         DEFAULT_BUILD_TYPE,
         "--parallel",
+        "--target",
+        "win_bison",
+        "win_flex",
     ]
     cmake_install = [
         "cmake",
