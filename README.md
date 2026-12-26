@@ -31,4 +31,4 @@ win_bison --version
 ```
 
 ## Licensing
-This distribution bundles GPL-licensed code from winflexbison. See `winflexbison/licenses/` inside the wheel for full license texts.
+This distribution bundles GPL-licensed code from winflexbison. See `winflexbison_bin/_payload/` inside the wheel for full license texts.

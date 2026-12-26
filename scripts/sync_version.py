@@ -1,24 +1,18 @@
 from __future__ import annotations
 
 import argparse
-import re
+import json
 import sys
 from pathlib import Path
 
 import tomllib
 
 PYPROJECT = Path("pyproject.toml")
-UPSTREAM_CMAKE = Path("upstream/CMakeLists.txt")
+UPSTREAM_JSON = Path("winflexbison.json")
 
 
 def read_upstream_version() -> str:
-    content = UPSTREAM_CMAKE.read_text(encoding="utf-8")
-    match = re.search(
-        r"project\(\s*winflexbison\s+VERSION\s+([0-9]+(?:\.[0-9]+)*)", content
-    )
-    if match is None:
-        raise ValueError(f"Could not find project version in {UPSTREAM_CMAKE}")
-    return match.group(1)
+    return json.loads(UPSTREAM_JSON.read_text(encoding="utf-8"))["version"]
 
 
 def replace_project_version(content: str, old: str, new: str) -> str | None:
