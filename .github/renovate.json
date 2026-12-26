@@ -15,5 +15,22 @@
   },
   "poetry": {
     "enabled": false
-  }
+  },
+  "packageRules": [
+    {
+      "matchManagers": [
+        "git-submodules"
+      ],
+      "matchDepNames": [
+        "upstream"
+      ],
+      "branchTopic": "upstream-{{{newMajor}}}{{#if separateMinorPatch}}{{#if isPatch}}.{{{newMinor}}}{{/if}}{{/if}}.x",
+      "separateMajorMinor": true,
+      "separateMinorPatch": true,
+      "separateMultipleMajor": true,
+      "schedule": [
+        "at any time"
+      ]
+    }
+  ]
 }
