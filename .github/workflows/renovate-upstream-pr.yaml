@@ -22,43 +22,56 @@ permissions:
 
 jobs:
   prepare-release-pr:
-    if: startsWith(github.head_ref, 'renovate/winflexbison-upstream') && github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      github.event.pull_request.user.login == 'renovate[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.head_ref, 'renovate/winflexbison-upstream')
     runs-on: ubuntu-26.04
+    env:
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout latest master branch
+        uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.base.ref }}
-          fetch-depth: 0
+          ref: master
 
-      - name: Take over the renovate commit
+      - name: Build clean derived branch and force-push
         env:
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ github.event.pull_request.title }}
         run: |
-          git fetch --no-tags origin "$HEAD_REF"
-          git reset --hard FETCH_HEAD
+          set -euo pipefail
+          BRANCH="ci-renovatebot-${HEAD_REF#renovate/}"
 
-      - name: Sync project version
-        run: python3 scripts/sync_version.py --reset-build
+          gh api \
+            -H "Accept: application/vnd.github.raw+json" \
+            "repos/${{ github.repository }}/contents/winflexbison.json?ref=${{ github.event.pull_request.head.sha }}" \
+            > winflexbison.json
 
-      - name: Derive pull request branch
-        id: branch
+          python3 scripts/sync_version.py --reset-build
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add winflexbison.json pyproject.toml
+          if ! git diff --cached --quiet; then
+            git commit -m "$TITLE"
+          fi
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+          echo "BRANCH=$BRANCH" >> "$GITHUB_ENV"
+
+      - name: Create or update derived pull request
         env:
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        run: echo "name=ci-renovatebot-${HEAD_REF#renovate/}" >> "$GITHUB_OUTPUT"
-
-      - name: Create pull request
-        uses: peter-evans/create-pull-request@v8.1.4
-        with:
-          token: ${{ github.token }}
-          branch: ${{ steps.branch.outputs.name }}
-          base: ${{ github.event.pull_request.base.ref }}
-          delete-branch: true
-          title: ${{ github.event.pull_request.title }}
-          commit-message: ${{ github.event.pull_request.title }}
-          labels: |
-            dependencies
-            ci:auto-merge
-          body: |
-            Derived from ${{ github.event.pull_request.html_url }}, with `pyproject.toml` version updated to `<upstream>.0`.
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: |
+            Derived from ${{ github.event.pull_request.html_url }}, rebuilt from latest master plus its `winflexbison.json` change, with `pyproject.toml` build number reset to 0.
 
             This PR is opened with `GITHUB_TOKEN`, so CI workflows are not triggered automatically. Close and reopen this PR on GitHub to run CI; Mergify then merges it once checks pass.
+        run: |
+          set -euo pipefail
+          NUMBER=$(gh pr list --repo "${{ github.repository }}" --state open --head "$BRANCH" --base master --json number --jq '.[0].number // empty')
+          if [ -z "$NUMBER" ]; then
+            gh pr create --repo "${{ github.repository }}" --base master --head "$BRANCH" --title "$TITLE" --body "$BODY" --label dependencies --label ci:auto-merge
+          else
+            gh pr edit "$NUMBER" --repo "${{ github.repository }}" --title "$TITLE" --body "$BODY" --add-label dependencies --add-label ci:auto-merge
+          fi
